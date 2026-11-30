@@ -249,7 +249,7 @@ ol.rank li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:70
 ol.rank li small{color:var(--text-3);font-size:12px;width:70px;text-align:right}
 .tg.sm{padding:4px 9px;font-size:12.5px}
 .nbpick{flex:none;align-self:flex-start}
-.fchips.sm .fchip{font-size:11.5px;padding:3px 8px}
+.fchips.sm .fchip{font-size:12px;padding:3px 9px}
 @media (max-width:980px){
   body{overflow:auto;height:auto}
   .body,.body.even,.hero .body{grid-template-columns:1fr}
@@ -639,7 +639,7 @@ plt.show()</pre></details></div>
     </div>
     <div class="col">
       <div class="controls vt"><div class="seg nbseg"><button data-v="int" class="on">Interactive</button><button data-v="nb">From our notebook</button></div></div>
-      <div class="controls"><div class="seg" id="cwModel"><button data-v="lr" class="on">Linear</button><button data-v="lasso">Lasso, alpha 0.001</button><button data-v="ridge">Ridge, alpha 0.001</button></div><div class="seg" id="coefSort"><button data-v="val" class="on">By effect</button><button data-v="abs">By size</button></div></div>
+      <div class="controls"><div class="seg" id="cwModel"><button data-v="lr" class="on">Linear</button><button data-v="lasso">Lasso, alpha 0.001</button><button data-v="ridge">Ridge, alpha 0.001</button></div><div class="seg" id="coefSort"><button data-v="val" class="on">By effect</button><button data-v="abs">By size</button></div><div class="seg" id="cwTop"><button data-v="12" class="on">Top 12</button><button data-v="all">Show all</button></div></div>
       <div class="legend"><span><i style="background:var(--s1)"></i>Raises predicted crowd</span><span><i style="background:var(--neg)"></i>Lowers predicted crowd</span><span style="color:var(--text-3)">Click a bar to read it</span></div>
       <div class="chartbox"><div class="cw"><canvas id="cCoef" role="img" aria-label="Model feature weights"></canvas></div></div>
       <div class="chart-actions" data-chart="cCoef"></div>
@@ -860,7 +860,7 @@ plt.show()</pre></details></div>
     </div>
     <div class="col">
       <div class="controls vt"><div class="seg nbseg"><button data-v="int" class="on">Interactive</button><button data-v="nb">From our notebook</button></div></div>
-      <div class="controls"><div class="seg" id="pfSort"><button data-v="val" class="on">By effect</button><button data-v="abs">By size</button></div></div>
+      <div class="controls"><div class="seg" id="pfSort"><button data-v="val" class="on">By effect</button><button data-v="abs">By size</button></div><div class="seg" id="pfTop"><button data-v="12" class="on">Top 12</button><button data-v="all">Show all</button></div></div>
       <div class="legend"><span><i style="background:var(--s1)"></i>Raises predicted crowd</span><span><i style="background:var(--neg)"></i>Lowers predicted crowd</span><span style="color:var(--text-3)">Click a bar to read it</span></div>
       <div class="chartbox"><div class="cw"><canvas id="cPF" role="img" aria-label="Feature weights for one park"></canvas></div></div>
       <div class="chart-actions" data-chart="cPF"></div>
@@ -1285,19 +1285,20 @@ builders.cLine=()=>{const m=st.lineView==='month';const labels=m?MONTHS:DAYS;
     scales:{x:{grid:{display:false}},y:{beginAtZero:true,suggestedMax:m?1.4:1.2,title:axisTitle('Avg crowd relative to year'),border:{display:false}}}}}};
 
 /* feature weights */
-const CW={model:'lr',sort:'val',sel:'month_9'};
+const CW={model:'lr',sort:'val',sel:'month_9',top:true};
 const cwData=()=>CW.model==='lr'?NB.lr_coef:CW.model==='lasso'?NB.lasso001_coef:NB.ridge001_coef;
 const cwScore=()=>CW.model==='lr'?NB.lr:CW.model==='lasso'?NB.lasso001:NB.ridge001;
 function sortedCoef(obj,sort){const e=Object.entries(obj);return sort==='abs'?e.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])):e.sort((a,b)=>b[1]-a[1])}
-function coefChart(obj,sort,selKey,onPick){const C=sortedCoef(obj,sort);return{type:'bar',
-  data:{labels:C.map(c=>fname(c[0])),datasets:[{label:'Weight',data:C.map(c=>c[1]),backgroundColor:C.map(c=>c[1]===0?css('--neutral'):c[1]>0?css('--s1'):css('--neg')),borderColor:css('--text'),borderWidth:ctx=>C[ctx.dataIndex]&&C[ctx.dataIndex][0]===selKey()?2:0,borderRadius:3,borderSkipped:false,maxBarThickness:16,categoryPercentage:.9,barPercentage:.9}]},
+function coefChart(obj,sort,selKey,onPick,top){let E=Object.entries(obj);if(top){E=E.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,12)}const C=sortedCoef(Object.fromEntries(E),sort);const big=!!top;return{type:'bar',
+  data:{labels:C.map(c=>fname(c[0])),datasets:[{label:'Weight',data:C.map(c=>c[1]),backgroundColor:C.map(c=>c[1]===0?css('--neutral'):c[1]>0?css('--s1'):css('--neg')),borderColor:css('--text'),borderWidth:ctx=>C[ctx.dataIndex]&&C[ctx.dataIndex][0]===selKey()?2:0,borderRadius:4,borderSkipped:false,maxBarThickness:big?30:18,categoryPercentage:big?.8:.9,barPercentage:.9}]},
   options:{indexAxis:'y',onClick:(e,els)=>{if(els.length)onPick(C[els[0].index][0])},onHover:(e,els)=>{e.native.target.style.cursor=els.length?'pointer':'default'},
     plugins:{refLine:{scale:'x',value:0,label:''},tooltip:{callbacks:{label:i=>` ${i.raw>0?'+':''}${fmt(i.raw,4)}`,footer:()=>'Click to read it'}}},
-    scales:{x:{suggestedMin:-0.5,suggestedMax:0.5,title:axisTitle('Weight (change in predicted crowd)'),border:{display:false}},y:{grid:{display:false},ticks:{autoSkip:false,font:{size:10.5}}}}}}}
+    scales:{x:{suggestedMin:-0.5,suggestedMax:0.5,title:axisTitle('Weight (change in predicted crowd)'),border:{display:false},ticks:{font:{size:12.5}}},y:{grid:{display:false},ticks:{autoSkip:false,color:css('--text'),font:{size:big?14:12,weight:'500'},padding:6}}}}}}
 function cwPick(k){CW.sel=k;const v=cwData()[k];const ref=CW.model==='ridge'?'':'the baseline (January, Monday, Epcot)';
   $('coefDetail').innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase">${fname(k)}</div><div class="big" style="font-size:34px;margin:4px 0;color:${v>0?'var(--s1)':v<0?'var(--neg)':'var(--text-3)'}">${v>0?'+':''}${fmt(v,4)}</div><p style="margin:0">${explain(k,v,ref)}</p>`;
   if(charts.cCoef)charts.cCoef.update()}
-builders.cCoef=()=>coefChart(cwData(),CW.sort,()=>CW.sel,cwPick);
+builders.cCoef=()=>coefChart(cwData(),CW.sort,()=>CW.sel,cwPick,CW.top);
+segBind('cwTop',v=>{CW.top=v==='12';build('cCoef')});
 segBind('cwModel',v=>{CW.model=v;const sc=cwScore();$('cwTrain').textContent=fmt(sc[0]);$('cwTest').textContent=fmt(sc[1]);if(!(CW.sel in cwData()))CW.sel='month_9';cwPick(CW.sel);build('cCoef')});
 segBind('coefSort',v=>{CW.sort=v;build('cCoef')});
 cwPick('month_9');
@@ -1333,7 +1334,7 @@ builders.cFit=()=>{
     {label:'Train R²',data:F.map(f=>f[1]),backgroundColor:css('--s1'),...topBar,maxBarThickness:28},
     {label:'Test R²',data:F.map(f=>f[2]),backgroundColor:css('--s2'),...topBar,maxBarThickness:28}]},
   options:{datasets:{bar:{categoryPercentage:.7,barPercentage:.94}},interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:i=>` ${i.dataset.label}: ${fmt(i.raw)}`,footer:it=>'Gap: '+fmt(it[0].raw-(it[1]?it[1].raw:0))}}},
-    scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:false,font:{size:11}}},y:{beginAtZero:true,max:FITV.parks?0.5:0.3,title:axisTitle('R² (0 = guessing the average)'),border:{display:false}}}}}};
+    scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:false,font:{size:12}}},y:{beginAtZero:true,max:FITV.parks?0.5:0.3,title:axisTitle('R² (0 = guessing the average)'),border:{display:false}}}}}};
 
 /* park by park */
 const PB={view:'cmp',park:'Magic Kingdom',train:false};
@@ -1357,7 +1358,7 @@ builders.cPB=()=>{
 pbLegend();
 
 /* park features */
-const PF={park:'Magic Kingdom',sort:'val',sel:'month_9'};
+const PF={park:'Magic Kingdom',sort:'val',sel:'month_9',top:true};
 segInit('pfPark',PARKS,'Magic Kingdom',v=>{PF.park=v;pfPick(PF.sel);build('cPF');pfNb()},parkLabel);
 segBind('pfSort',v=>{PF.sort=v;build('cPF')});
 const pfData=()=>{const c=NB.parks[PF.park].coef,o={};Object.keys(c).forEach(k=>{if(!/^park_id_/.test(k))o[k]=c[k]});return o};
@@ -1365,7 +1366,8 @@ function pfPick(k){PF.sel=k;const d=pfData(),v=d[k],a=NB.parks[PF.park].a001;
   const s=Object.entries(d).sort((x,y)=>x[1]-y[1]);
   $('pfDetail').innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase">${PF.park} · test R² ${fmt(a[1],2)} · ${a[2]} inputs kept</div><div style="font-size:15px;margin:10px 0 4px"><b>${fname(k)}</b></div><div class="big" style="font-size:32px;margin:0 0 4px;color:${v>0?'var(--s1)':v<0?'var(--neg)':'var(--text-3)'}">${v>0?'+':''}${fmt(v,4)}</div><p style="margin:0">${explain(k,v,'')}</p><p style="margin-top:10px;font-size:13.5px">Biggest drop: <b>${fname(s[0][0])}</b> (${fmt(s[0][1],2)}). Biggest boost: <b>${fname(s[s.length-1][0])}</b> (+${fmt(s[s.length-1][1],2)}).</p>`;
   if(charts.cPF)charts.cPF.update()}
-builders.cPF=()=>coefChart(pfData(),PF.sort,()=>PF.sel,pfPick);
+builders.cPF=()=>coefChart(pfData(),PF.sort,()=>PF.sel,pfPick,PF.top);
+segBind('pfTop',v=>{PF.top=v==='12';build('cPF')});
 function pfNb(){const i=PARKS.indexOf(PF.park);const order=['Magic Kingdom','Animal Kingdom','Hollywood Studios','Epcot'];const j=order.indexOf(PF.park);
   const v=document.querySelector('[data-label="Park features"] .nbview');if(v){const b=v.querySelector(`.nbpick [data-f="${j}"]`);if(b)b.click()}}
 pfPick('month_9');
@@ -1413,7 +1415,7 @@ builders.cPred=()=>{const pts=P.parts;let run=0;const floating=pts.map((p,i)=>{i
   const cols=pts.map((p,i)=>i===0?css('--neutral'):p[1]>=0?css('--s1'):css('--neg'));cols.push(css('--text'));
   return{type:'bar',data:{labels,datasets:[{label:'Effect',data:floating,backgroundColor:cols,borderRadius:3,borderSkipped:false,maxBarThickness:22}]},
   options:{indexAxis:'y',animation:{duration:250},plugins:{refLine:{scale:'x',value:1},tooltip:{callbacks:{label:i=>{const k=i.dataIndex;if(k===0)return ` starts at ${fmt(pts[0][1],2)}`;if(k===labels.length-1)return ` predicted ${fmt(P.y,2)}`;const v=pts[k][1];return ` ${v>0?'+':''}${fmt(v,2)}`}}}},
-    scales:{x:{suggestedMin:0,suggestedMax:2,border:{display:false},ticks:{stepSize:.5}},y:{grid:{display:false},ticks:{font:{size:11.5}}}}}}};
+    scales:{x:{suggestedMin:0,suggestedMax:2,border:{display:false},ticks:{stepSize:.5}},y:{grid:{display:false},ticks:{font:{size:12.5}}}}}}};
 
 /* ---------- Abraham: donut ---------- */
 segBind('donutSeg',v=>{st.donut=+v;build('cDonut')});
